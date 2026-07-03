@@ -39,8 +39,15 @@ TOOLS = [
                 "title": {"type": "string"},
                 "project_id": {"type": "string", "description": "Notion page ID of the parent project"},
                 "assignee_id": {"type": "string", "description": "Notion user ID of the assignee"},
-                "due_date": {"type": "string", "description": "ISO date, e.g. 2026-07-15"},
+                "due_date": {
+                    "type": "string",
+                    "description": "ISO date, e.g. 2026-07-15. Defaults to two weeks from today if omitted — do not guess one yourself.",
+                },
                 "status": {"type": "string"},
+                "priority": {
+                    "type": "string",
+                    "description": "Optional priority, e.g. 'High'/'Medium'/'Low'. Leave unset unless the user specifies one — do not default to 'Medium'.",
+                },
             },
             "required": ["title"],
         },

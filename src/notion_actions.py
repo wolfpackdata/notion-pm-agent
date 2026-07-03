@@ -3,14 +3,18 @@ The actual Notion API calls. Everything here is a plain Python function —
 src/tools.py is what exposes these to Claude as callable "tools."
 
 IMPORTANT: the property names below (Name, Status, Project, Assignee, Due
-date) must match your real Notion database schema exactly, including
-capitalization. See docs/NOTION_SETUP.md.
+date, Priority) must match your real Notion database schema exactly,
+including capitalization. See docs/NOTION_SETUP.md.
 """
+
+from datetime import date, timedelta
 
 from notion_client import Client
 from src.config import NOTION_API_KEY, NOTION_PROJECTS_DB_ID, NOTION_TASKS_DB_ID
 
 notion = Client(auth=NOTION_API_KEY)
+
+DEFAULT_DUE_DATE_OFFSET = timedelta(weeks=2)
 
 
 def create_project(name: str, description: str = "", status: str = "Not started") -> dict:
@@ -32,18 +36,28 @@ def create_task(
     assignee_id: str = None,
     due_date: str = None,
     status: str = "Not started",
+    priority: str = None,
 ) -> dict:
-    """Create a new task, optionally linked to a project and/or assignee."""
+    """Create a new task, optionally linked to a project and/or assignee.
+
+    due_date defaults to two weeks out when not given. priority is left
+    unset (empty in Notion) unless the caller explicitly provides one —
+    never guess a priority.
+    """
+    if not due_date:
+        due_date = (date.today() + DEFAULT_DUE_DATE_OFFSET).isoformat()
+
     properties = {
         "Name": {"title": [{"text": {"content": title}}]},
         "Status": {"status": {"name": status}},
+        "Due date": {"date": {"start": due_date}},
     }
     if project_id:
         properties["Project"] = {"relation": [{"id": project_id}]}
     if assignee_id:
         properties["Assignee"] = {"people": [{"id": assignee_id}]}
-    if due_date:
-        properties["Due date"] = {"date": {"start": due_date}}
+    if priority:
+        properties["Priority"] = {"select": {"name": priority}}
 
     page = notion.pages.create(parent={"database_id": NOTION_TASKS_DB_ID}, properties=properties)
     return {"id": page["id"], "url": page["url"]}
